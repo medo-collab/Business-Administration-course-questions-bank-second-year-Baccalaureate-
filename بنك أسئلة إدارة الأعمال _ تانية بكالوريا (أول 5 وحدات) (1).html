@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك أسئلة إدارة الأعمال | تانية بكالوريا (أول 5 وحدات)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Segoe UI"', 'Tahoma', 'Arial', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-card {
+      animation: fadeSlideIn 0.3s ease-out forwards;
+    }
+    .animate-toast {
+      animation: toastIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 font-sans antialiased">
+
+  <!-- إشعار الذكر التلقائي بشريط زمني 30 ثانية -->
+  <div id="dhikrToastContainer" class="fixed bottom-4 left-4 right-4 sm:right-auto sm:w-96 z-50 pointer-events-none hidden">
+    <div class="pointer-events-auto rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-2xl overflow-hidden animate-toast">
+      <div class="p-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-sm">
+              🕌
+            </span>
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">إشعار ذكر تلقائي</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="toastSecondsBadge" class="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-900/40 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300 tabular-nums">
+              30 ث
+            </span>
+            <button id="closeToastBtn" type="button" aria-label="إغلاق الإشعار" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p id="toastDhikrText" class="text-base font-bold leading-relaxed text-slate-800 dark:text-slate-100"></p>
+        <p id="toastDhikrSub" class="mt-1 text-xs text-slate-500 dark:text-slate-400"></p>
+      </div>
+      <!-- الشريط الزمني 30 ثانية -->
+      <div class="h-1.5 w-full bg-slate-200 dark:bg-slate-800">
+        <div id="toastProgressBar" class="h-full bg-gradient-to-l from-emerald-500 to-amber-500 transition-none" style="width: 100%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+          50
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
+            إدارة الأعمال — تانية بكالوريا
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            أول 5 وحدات فقط • تطبيق تفاعلي مع الأذكار
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="triggerDhikrNowBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors">
+          <span>🔔</span>
+          <span class="hidden sm:inline">إشعار ذكر الآن</span>
+          <span class="sm:hidden">ذكر</span>
+        </button>
+
+        <button id="toggleAutoDhikrBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+          <span id="autoDhikrDot" class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span id="autoDhikrLabel">التلقائي: مفعل</span>
+        </button>
+
+        <button id="themeToggleBtn" type="button" aria-label="تبديل الوضع النهاري والليلي" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-sm">
+          <span id="themeIcon">🌙</span>
+          <span id="themeText" class="hidden sm:inline">الوضع الليلي</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-5">
+
+    <!-- شريط تصفية الوحدات الخمس ونظام الاختبار -->
+    <section aria-label="إعدادات الاختبار" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-500 dark:text-slate-400">نظام الاختبار:</span>
+          <div id="quizModeSelector" class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1 gap-1">
+            <button id="modeInteractiveBtn" type="button" class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors bg-emerald-600 text-white shadow-sm">
+              اختبار تفاعلي (تقييم فوري)
+            </button>
+            <button id="modeFinalBtn" type="button" class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+              اختبار نهائي (النتيجة في النهاية)
+            </button>
+          </div>
+        </div>
+        <button id="resetQuizBtn" type="button" class="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline">
+          إعادة البدء من الأول
+        </button>
+      </div>
+      <div class="border-t border-slate-100 dark:border-slate-800 pt-2.5">
+        <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 px-1">نطاق الاختبار (أول 5 وحدات):</div>
+        <div id="unitFilters" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- شريط الإحصائيات والتقدم -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div class="text-xs text-slate-500 dark:text-slate-400">السؤال الحالي</div>
+        <div id="statProgress" class="mt-1 text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">1 / 50</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div id="statSecondLabel" class="text-xs text-slate-500 dark:text-slate-400">من أول محاولة</div>
+        <div id="statFirstTry" class="mt-1 text-lg font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">0</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div id="statThirdLabel" class="text-xs text-slate-500 dark:text-slate-400">محاولات معادة</div>
+        <div id="statRetries" class="mt-1 text-lg font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">0</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div class="text-xs text-slate-500 dark:text-slate-400">أذكار مقروءة</div>
+        <div id="statAdhkar" class="mt-1 text-lg font-extrabold text-teal-600 dark:text-teal-400 tabular-nums">0</div>
+      </div>
+    </section>
+
+    <!-- شريط التقدم البصري -->
+    <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+      <div id="quizProgressBar" class="h-full bg-gradient-to-l from-emerald-500 to-teal-500 transition-all duration-300" style="width: 2%;"></div>
+    </div>
+
+    <!-- المنطقة الرئيسية: يتبدل فيها السؤال مع الذكر في نفس المكان -->
+    <section id="stageCard" class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-8 shadow-md min-h-[380px] flex flex-col justify-between">
+      <!-- يتم حقن المحتوى ديناميكياً هنا -->
+    </section>
+
+  </main>
+
+  <script>
+    // قائمة الأذكار (تُستخدم بعد كل سؤال وفي الإشعارات التلقائية)
+    const ADHKAR_LIST = [
+      {
+        text: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+        sub: "كلمتان خفيفتان على اللسان، ثقيلتان في الميزان، حبيبتان إلى الرحمن"
+      },
+      {
+        text: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+        sub: "من أفضل الذكر والتوحيد"
+      },
+      {
+        text: "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ",
+        sub: "الاستغفار يفتح أبواب التوفيق والبركة في العلم"
+      },
+      {
+        text: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+        sub: "من صلى على النبي ﷺ صلاةً صلى الله عليه بها عشراً"
+      },
+      {
+        text: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+        sub: "كنز من كنوز الجنة والاستعانة بالله في المذاكرة"
+      },
+      {
+        text: "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ",
+        sub: "الباقيات الصالحات أحب الكلام إلى الله"
+      },
+      {
+        text: "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ",
+        sub: "تفويض الأمر لله يبعث الطمأنينة والسكينة"
+      },
+      {
+        text: "اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا",
+        sub: "دعاء طلب العلم النافع والتوفيق في الدراسة"
+      },
+      {
+        text: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي",
+        sub: "دعاء التيسير وانشراح الصدر قبل الامتحانات"
+      },
+      {
+        text: "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ",
+        sub: "استعانة بالله في كل شؤون الحياة والعمل"
+      }
+    ];
+
+    const UNITS_META = [
+      { id: 1, title: "الوحدة 1: مدخل للأعمال وغايتها" },
+      { id: 2, title: "الوحدة 2: أنواع منظمات الأعمال" },
+      { id: 3, title: "الوحدة 3: الأهداف والمسؤولية" },
+      { id: 4, title: "الوحدة 4: بيئة الأعمال وPESTEL" },
+      { id: 5, title: "الوحدة 5: الإدارة والقيادة" }
+    ];
+
+    // 50 سؤالاً في إدارة الأعمال تانية بكالوريا (10 أسئلة لكل وحدة من الوحدات الخمس الأولى)
+    const ALL_QUESTIONS = [
+      // ==================== الوحدة الأولى (1 - 10) ====================
+      {
+        id: 1,
+        unit: 1,
+        q: "ما الغاية الأساسية التي تسعى منظمات الأعمال إلى تحقيقها عند تحويل الموارد إلى سلع أو خدمات؟",
+        options: [
+          "خلق قيمة مضافة تلبي احتياجات ورغبات العملاء",
+          "الاحتفاظ بالموارد الخام دون تصنيعها",
+          "إلغاء المنافسة في السوق تماماً",
+          "زيادة التكاليف التشغيلية للمنظمة"
+        ],
+        correct: 0,
+        explanation: "تقوم منظمات الأعمال بتحويل المدخلات إلى مخرجات ذات قيمة أعلى للعميل بما يلبي احتياجاته ورغباته."
+      },
+      {
+        id: 2,
+        unit: 1,
+        q: "أيٌّ مما يلي يُعد مثالاً على «الاحتياجات» الأساسية مقارنةً بـ «الرغبات»؟",
+        options: [
+          "اقتناء هاتف ذكي من أحدث إصدار",
+          "الحصول على الماء والغذاء للبقاء على قيد الحياة",
+          "تناول وجبة في مطعم فاخر",
+          "شراء ساعة يد رياضية باهظة الثمن"
+        ],
+        correct: 1,
+        explanation: "الاحتياج هو متطلب أساسي ضروري للبقاء (كالماء والغذاء)، بينما الرغبة هي الشكل المحدد الذي يتخذه الاحتياج حسب الثقافة والذوق."
+      },
+      {
+        id: 3,
+        unit: 1,
+        q: "ما الفرق الجوهري بين «السعر» و«القيمة» من وجهة نظر العميل؟",
+        options: [
+          "السعر هو ما يحصل عليه العميل من فوائد، والقيمة هي المبلغ المدفوع",
+          "السعر هو المبلغ المالي المدفوع، بينما القيمة هي المنفعة المدركة مقابل التكلفة",
+          "السعر والقيمة مصطلحان متطابقان تماماً",
+          "القيمة تُحدد في المصنع فقط ولا علاقة لها برأي العميل"
+        ],
+        correct: 1,
+        explanation: "السعر مبلغ نقدي يُدفع مقابل المنتج، أما القيمة فهي تقدير العميل للمنفعة والجودة التي يحصل عليها مقارنة بالسعر."
+      },
+      {
+        id: 4,
+        unit: 1,
+        q: "كيف نصنف منظمة أعمال تعمل في استخراج النفط أو صيد الأسماك أو الزراعة؟",
+        options: [
+          "القطاع الثانوي (التحويلي)",
+          "القطاع الثالث (الخدمي)",
+          "القطاع الأولي (الاستخراجي)",
+          "القطاع التكنولوجي فقط"
+        ],
+        correct: 2,
+        explanation: "القطاع الأولي يختص باستخراج أو إنتاج الموارد الطبيعية والمواد الخام مباشرة من الطبيعة."
+      },
+      {
+        id: 5,
+        unit: 1,
+        q: "اشترى محل بيع إكسسوارات منتجات جاهزة من مصنع ثم باعها للجمهور دون تعديل؛ إلى أي قطاع ينتمي نشاط المحل؟",
+        options: [
+          "القطاع الأولي",
+          "القطاع الثانوي",
+          "القطاع الثالث (الخدمي والتجاري)",
+          "القطاع الاستخراجي"
+        ],
+        correct: 2,
+        explanation: "يُصنف البيع والتجارة وتقديم الخدمات ضمن القطاع الثالث لأنه لا يستخرج خامات ولا يصنعها، بل يوفرها للعملاء."
+      },
+      {
+        id: 6,
+        unit: 1,
+        q: "مصنع يقوم بتحويل القطن الخام إلى ملابس جاهزة يُصنف ضمن:",
+        options: [
+          "القطاع الأولي",
+          "القطاع الثانوي (الصناعي/التحويلي)",
+          "القطاع الثالث",
+          "القطاع غير الربحي"
+        ],
+        correct: 1,
+        explanation: "القطاع الثانوي يضم الأنشطة الصناعية والتحويلية التي تحوّل المواد الخام إلى سلع تامة أو نصف مصنعة."
+      },
+      {
+        id: 7,
+        unit: 1,
+        q: "في مثال «رحلة القمح من المزرعة إلى المطحنة ثم المخبز»، ماذا يوضح هذا التسلسل؟",
+        options: [
+          "انفصال القطاعات الاقتصادية عن بعضها",
+          "تكامل القطاعات الاقتصادية وترابط سلسلة القيمة",
+          "أن القيمة تُخلق عند المخبز فقط",
+          "استغناء القطاع الثالث عن القطاع الأولي"
+        ],
+        correct: 1,
+        explanation: "القطاعات الثلاثة مترابطة؛ فكل مرحلة تضيف قيمة جديدة للمنتج ضمن سلسلة متكاملة."
+      },
+      {
+        id: 8,
+        unit: 1,
+        q: "ما المقصود بـ «تعارض مصالح أصحاب المصلحة» في منظمة الأعمال؟",
+        options: [
+          "اتفاق جميع الأطراف على نفس القرار دائماً",
+          "اختلاف أهداف وتوقعات كل طرف مثل رغبة العمال في أجور أعلى مقابل رغبة الملاك في تقليل التكاليف",
+          "غياب العملاء عن السوق",
+          "توقف الشركة عن دفع الضرائب"
+        ],
+        correct: 1,
+        explanation: "لكل طرف مصلحة مختلفة؛ فالعملاء يريدون سعراً أقل وجودة أعلى، والعمال أجوراً أعلى، والملاك أرباحاً أكبر."
+      },
+      {
+        id: 9,
+        unit: 1,
+        q: "على أي أساس يتم تصنيف منظمة الأعمال ضمن القطاعات الاقتصادية الثلاثة؟",
+        options: [
+          "عدد الموظفين في الشركة",
+          "طبيعة النشاط الرئيسي الذي تقوم به المنظمة",
+          "اسم العلامة التجارية",
+          "رأس المال المودع في البنك"
+        ],
+        correct: 1,
+        explanation: "التصنيف يعتمد على طبيعة النشاط (استخراجي، تحويلي، خدمي/تجاري) وليس على حجم الشركة أو اسمها."
+      },
+      {
+        id: 10,
+        unit: 1,
+        q: "أين يتم خلق القيمة المضافة في سلسلة توريد المنتج؟",
+        options: [
+          "في مرحلة البيع النهائي فقط",
+          "في مرحلة استخراج المواد الخام فقط",
+          "في كل مرحلة من مراحل الإنتاج والتوزيع التي تحسن المنفعة للعميل",
+          "لا توجد قيمة مضافة إلا في الخدمات"
+        ],
+        correct: 2,
+        explanation: "كل حلقة في سلسلة القيمة (التصميم، التصنيع، النقل، التسويق، الخدمة) تسهم في زيادة القيمة النهائية."
+      },
+
+      // ==================== الوحدة الثانية (11 - 20) ====================
+      {
+        id: 11,
+        unit: 2,
+        q: "أي منظمات الأعمال يمتلكها ويديرها شخص واحد ويتحمل وحده مخاطرها وأرباحها؟",
+        options: [
+          "شركة المساهمة",
+          "المنشأة الفردية",
+          "شركة التضامن",
+          "شركة التوصية بالأسهم"
+        ],
+        correct: 1,
+        explanation: "المنشأة الفردية يملكها فرد واحد وله السيطرة الكاملة على القرارات والأرباح."
+      },
+      {
+        id: 12,
+        unit: 2,
+        q: "ما المقصود بـ «المسؤولية غير المحدودة» لصاحب المنشأة الفردية أو الشريك المتضامن؟",
+        options: [
+          "حرية تحديد ساعات العمل",
+          "امتداد المسؤولية عن ديون المشروع إلى أمواله وممتلكاته الشخصية",
+          "عدم دفع أي ضرائب للدولة",
+          "حماية أمواله الشخصية من أي التزامات"
+        ],
+        correct: 1,
+        explanation: "في المسؤولية غير المحدودة، إذا عجزت أصول المشروع عن سداد الديون يمكن الرجوع على الممتلكات الشخصية للمالك."
+      },
+      {
+        id: 13,
+        unit: 2,
+        q: "تتميز «شركات الأشخاص» (مثل شركة التضامن) بأنها تقوم أساساً على:",
+        options: [
+          "طرح الأسهم في البورصة للجمهور",
+          "الاعتبار الشخصي والثقة المتبادلة بين الشركاء",
+          "انفصال الملكية تماماً عن الإدارة",
+          "عدم وجود شركاء"
+        ],
+        correct: 1,
+        explanation: "شركات الأشخاص تعتمد على معرفة الشركاء وثقتهم المتبادلة، وغالباً ما تكون بين أفراد عائلة أو أصدقاء."
+      },
+      {
+        id: 14,
+        unit: 2,
+        q: "ما أبرز ميزة في «شركة المساهمة» (شركات الأموال) عند الرغبة في التوسع الكبير؟",
+        options: [
+          "القدرة على جمع رأس مال ضخم عبر طرح أسهم للمستثمرين",
+          "انعدام الرقابة القانونية",
+          "الاعتماد على تمويل شخص واحد فقط",
+          "عدم وجود مساهمين"
+        ],
+        correct: 0,
+        explanation: "شركات الأموال تسهل جمع رؤوس أموال كبيرة عبر بيع الأسهم مع مسؤولية محدودة للمساهمين."
+      },
+      {
+        id: 15,
+        unit: 2,
+        q: "في شركة المساهمة الكبرى، تكون مسؤولية المساهم عن ديون الشركة:",
+        options: [
+          "مسؤولية غير محدودة تشمل منزله وسيارته",
+          "مسؤولية محدودة بمقدار قيمة الأسهم التي يمتلكها فقط",
+          "مسؤولية كاملة عن أخطاء المديرين شخصياً",
+          "لا يتحمل أي خسارة حتى في قيمة أسهمه"
+        ],
+        correct: 1,
+        explanation: "المسؤولية المحدودة تحمي الأموال الشخصية للمساهم وتقصر خسارته المحتملة على قيمة استثماره في الأسهم."
+      },
+      {
+        id: 16,
+        unit: 2,
+        q: "أي نوع من الشركات يضم نوعين من الشركاء: متضامنين يديرون الشركة وموصين يشاركون بالمال فقط بمسؤولية محدودة؟",
+        options: [
+          "المنشأة الفردية",
+          "شركة التوصية البسيطة",
+          "شركة المحاصة",
+          "المؤسسة الحكومية"
+        ],
+        correct: 1,
+        explanation: "شركة التوصية البسيطة تجمع بين شريك متضامن (مسؤوليته غير محدودة ويدير) وشريك موصٍ (مسؤوليته محدودة بحصته)."
+      },
+      {
+        id: 17,
+        unit: 2,
+        q: "ما العيب الرئيسي الذي قد يواجهه مالك المنشأة الفردية عند الرغبة في التوسع السريع؟",
+        options: [
+          "بطء اتخاذ القرارات الفردية",
+          "محدودية رأس المال والاعتماد على قدرات شخص واحد",
+          "كثرة المساهمين المتعارضين",
+          "توزيع الأرباح على عدد كبير من الشركاء"
+        ],
+        correct: 1,
+        explanation: "رغم سرعة القرار في المنشأة الفردية، فإن مواردها المالية وخبراتها الإدارية تبقى محدودة بمالكها."
+      },
+      {
+        id: 18,
+        unit: 2,
+        q: "عندما تنفصل «الملكية» عن «الإدارة» في الشركات الكبرى، فمن يتولى الإدارة التنفيذية اليومية؟",
+        options: [
+          "الموردون الخارجيون",
+          "مجلس إدارة ومديرون محترفون يمثلون المساهمين",
+          "العملاء الدائمون",
+          "منافسو الشركة"
+        ],
+        correct: 1,
+        explanation: "في شركات الأموال يختار المساهمون مجلس إدارة ويعيّنون مديرين محترفين لتسيير الأعمال."
+      },
+      {
+        id: 19,
+        unit: 2,
+        q: "مقهى صغير في حيّ سكني يحتاج لقرارات سريعة ورأس مال بسيط ولا يرغب صاحبه في مشاركة أحد؛ أنسب هيكل له هو:",
+        options: [
+          "شركة مساهمة عامة",
+          "منشأة فردية",
+          "شركة قابضة متعددة الجنسيات",
+          "شركة توصية بالأسهم"
+        ],
+        correct: 1,
+        explanation: "المنشأة الفردية هي الأنسب للمشروعات الصغيرة التي تحتاج لمرونة وسرعة قرار وسيطرة كاملة من المالك."
+      },
+      {
+        id: 20,
+        unit: 2,
+        q: "ماذا يحدث عادةً لشركة التضامن عند وفاة أو انسحاب أحد الشركاء ما لم يُنص على خلاف ذلك في العقد؟",
+        options: [
+          "تتحول تلقائياً إلى بورصة",
+          "قد تنقضي الشركة أو تتطلب إعادة تأسيس وتعديل العقد",
+          "تستمر دون أي تأثير قانوني",
+          "تنتقل ملكيتها للدولة فوراً"
+        ],
+        correct: 1,
+        explanation: "لأن شركات الأشخاص تقوم على الاعتبار الشخصي، فإن خروج أحد الشركاء يؤثر على استمرارية الكيان القانوني."
+      },
+
+      // ==================== الوحدة الثالثة (21 - 30) ====================
+      {
+        id: 21,
+        unit: 3,
+        q: "في مرحلة «التأسيس وبداية النشاط»، ما الهدف الأكثر أولوية لمعظم منظمات الأعمال الجديدة؟",
+        options: [
+          "السيطرة على الأسواق العالمية",
+          "البقاء في السوق وتغطية التكاليف وتحقيق التدفق النقدي",
+          "التبرع بكامل رأس المال",
+          "إغلاق الفروع القائمة"
+        ],
+        correct: 1,
+        explanation: "في البداية يكون البقاء والاستمرار وتجاوز نقطة التعادل أهم أولوية قبل التوسع الكبير."
+      },
+      {
+        id: 22,
+        unit: 3,
+        q: "لماذا تتغير أهداف منظمة الأعمال بمرور الزمن؟",
+        options: [
+          "بسبب تغير مرحلة نمو المنظمة وظروف السوق والمنافسة",
+          "لأن القوانين تمنع ثبات الأهداف لأكثر من شهر",
+          "لأن العملاء لا يتغيرون أبداً",
+          "بسبب ثبات التكنولوجيا"
+        ],
+        correct: 0,
+        explanation: "تنتقل المنظمة من هدف البقاء إلى تحقيق الربح ثم النمو وزيادة الحصة السوقية ثم الاستدامة والريادة."
+      },
+      {
+        id: 23,
+        unit: 3,
+        q: "من هم «أصحاب المصلحة الداخليون» في منظمة الأعمال؟",
+        options: [
+          "الحكومة والمنافسون",
+          "الموظفون والمديرون والملاك",
+          "وسائل الإعلام والمجتمع المحلي",
+          "الموردون والبنوك فقط"
+        ],
+        correct: 1,
+        explanation: "أصحاب المصلحة الداخليون هم الأطراف الموجودة داخل المنظمة وتؤثر في عملها مباشرة كالموظفين والإدارة والملاك."
+      },
+      {
+        id: 24,
+        unit: 3,
+        q: "أيٌّ مما يلي يُعد من أصحاب المصلحة الخارجيين للمنظمة؟",
+        options: [
+          "عمال خط الإنتاج",
+          "العملاء والموردون والحكومة والمجتمع المحلي",
+          "المدير التنفيذي",
+          "مدير الموارد البشرية"
+        ],
+        correct: 1,
+        explanation: "أصحاب المصلحة الخارجيون يقعون خارج حدود المنظمة لكنهم يتأثرون بقراراتها ويؤثرون فيها."
+      },
+      {
+        id: 25,
+        unit: 3,
+        q: "ما المقصود بـ «المسؤولية الاجتماعية للشركات (CSR)»؟",
+        options: [
+          "التزام المنظمة بالمساهمة الطوعية في رفاهية المجتمع وحماية البيئة إلى جانب أهدافها الاقتصادية",
+          "الاقتصار على دفع الحد الأدنى من الأجور فقط",
+          "تجاهل شكاوى المجتمع المحلي",
+          "زيادة أسعار المنتجات دون مبرر"
+        ],
+        correct: 0,
+        explanation: "المسؤولية الاجتماعية تعني قيام الشركة بمبادرات أخلاقية وبيئية ومجتمعية تتجاوز مجرد الامتثال القانوني."
+      },
+      {
+        id: 26,
+        unit: 3,
+        q: "كيف تؤثر «أخلاقيات الأعمال» (مثل الصدق في الإعلان وجودة المنتج) على المنظمة على المدى الطويل؟",
+        options: [
+          "تضعف ثقة العملاء في العلامة التجارية",
+          "تبني سمعة قوية وتزيد ولاء العملاء واستدامة الأرباح",
+          "تزيد من الدعاوى القضائية ضد الشركة",
+          "تمنع الشركة من التوسع"
+        ],
+        correct: 1,
+        explanation: "الالتزام الأخلاقي يعزز السمعة المؤسسية ويكسب ثقة العملاء والمستثمرين على المدى الطويل."
+      },
+      {
+        id: 27,
+        unit: 3,
+        q: "ما الفرق بين «الالتزام القانوني» و«الالتزام الأخلاقي» في الأعمال؟",
+        options: [
+          "القانوني يفرضه التشريع ويعاقب على مخالفته، أما الأخلاقي فينبع من القيم والضمير المهني",
+          "الأخلاقي يُفرض بالسجن فقط",
+          "القانوني اختياري والأخلاقي إجباري بحكم المحكمة",
+          "لا يوجد أي فرق بينهما"
+        ],
+        correct: 0,
+        explanation: "قد يكون التصرف قانونياً لكنه غير أخلاقي (مثل استغلال ثغرة للإضرار بالعميل)؛ فالأخلاق أوسع من الحد الأدنى القانوني."
+      },
+      {
+        id: 28,
+        unit: 3,
+        q: "عندما تخصص شركة ميزانية لتدريب شباب الحي وتقليل انبعاثات مصنعها، فإنها تمارس:",
+        options: [
+          "الاحتكار التجاري",
+          "المسؤولية الاجتماعية والاستدامة",
+          "التهرب الضريبي",
+          "تقليص الحصة السوقية"
+        ],
+        correct: 1,
+        explanation: "دعم المجتمع المحلي وحماية البيئة من أبرز صور المسؤولية الاجتماعية للشركات."
+      },
+      {
+        id: 29,
+        unit: 3,
+        q: "أي هدف يعبّر عن نسبة مبيعات الشركة مقارنة بإجمالي مبيعات السوق ككل؟",
+        options: [
+          "الربح الصافي",
+          "الحصة السوقية",
+          "الرضا الوظيفي",
+          "السيولة النقدية"
+        ],
+        correct: 1,
+        explanation: "الحصة السوقية تقيس نصيب المنظمة من إجمالي المبيعات في قطاع معين مقارنة بالمنافسين."
+      },
+      {
+        id: 30,
+        unit: 3,
+        q: "لماذا تحرص الإدارة على ترتيب أولويات أصحاب المصلحة؟",
+        options: [
+          "لأن موارد المنظمة محدودة وقد تتعارض مطالبهم في وقت واحد",
+          "لإلغاء حقوق الموظفين تماماً",
+          "لتجاهل متطلبات العملاء",
+          "لأن القانون يمنع التواصل مع الموردين"
+        ],
+        correct: 0,
+        explanation: "تساعد موازنة الأولويات الإدارة على اتخاذ قرارات عادلة تضمن استقرار المنظمة ورضا الأطراف الأكثر تأثيراً."
+      },
+
+      // ==================== الوحدة الرابعة (31 - 40) ====================
+      {
+        id: 31,
+        unit: 4,
+        q: "أيٌّ مما يلي يُعد من عناصر «البيئة الداخلية» للمنظمة؟",
+        options: [
+          "معدلات التضخم في الدولة",
+          "الثقافة التنظيمية والموارد البشرية والهيكل التنظيمي",
+          "القوانين الضريبية الجديدة",
+          "استراتيجيات الشركات المنافسة"
+        ],
+        correct: 1,
+        explanation: "البيئة الداخلية تشمل العوامل التي تقع داخل المنظمة وتملك الإدارة قدرة مباشرة على التحكم فيها."
+      },
+      {
+        id: 32,
+        unit: 4,
+        q: "ما مدى قدرة المنظمة على التحكم في «البيئة الخارجية العامة» مقارنة بـ «البيئة الداخلية»؟",
+        options: [
+          "تتحكم في البيئة الخارجية العامة بالكامل",
+          "تتحكم في البيئة الداخلية بشكل مباشر، بينما تتكيف وتستجيب للبيئة الخارجية العامة",
+          "لا تستطيع تغيير أي شيء داخل المنظمة",
+          "تتحكم في أسعار الصرف العالمية بسهولة"
+        ],
+        correct: 1,
+        explanation: "يمكن للمنظمة تعديل مواردها وهيكلها الداخلي، لكنها تتكيف مع القوى الاقتصادية والقانونية والتكنولوجية الخارجية."
+      },
+      {
+        id: 33,
+        unit: 4,
+        q: "في نموذج تحليل البيئة العامة «PESTEL»، إلى ماذا يرمز الحرفان (E) الأول والثاني على الترتيب؟",
+        options: [
+          "العوامل الاقتصادية (Economic) والعوامل البيئية (Environmental)",
+          "العوامل التعليمية والعوامل الإلكترونية",
+          "العوامل الإدارية والعوامل الهندسية",
+          "العوامل العاطفية والعوامل الترفيهية"
+        ],
+        correct: 0,
+        explanation: "يتكون PESTEL من: السياسية P، الاقتصادية E، الاجتماعية S، التكنولوجية T، البيئية E، القانونية L."
+      },
+      {
+        id: 34,
+        unit: 4,
+        q: "ارتفاع أسعار الفائدة ومعدلات التضخم وتغير سعر الصرف تُصنف ضمن أي بُعد في تحليل PESTEL؟",
+        options: [
+          "البُعد الاجتماعي (Social)",
+          "البُعد الاقتصادي (Economic)",
+          "البُعد التكنولوجي (Technological)",
+          "البُعد البيئي (Environmental)"
+        ],
+        correct: 1,
+        explanation: "التضخم وأسعار الفائدة والبطالة والنمو الاقتصادي كلها عوامل اقتصادية تؤثر في القوة الشرائية وتكلفة التمويل."
+      },
+      {
+        id: 35,
+        unit: 4,
+        q: "إصدار تشريع حكومي جديد يرفع الحد الأدنى للأجور أو يفرض معايير سلامة غذائية يندرج تحت:",
+        options: [
+          "العوامل القانونية (Legal)",
+          "العوامل التكنولوجية (Technological)",
+          "البيئة الداخلية للمصنع",
+          "الثقافة التنظيمية"
+        ],
+        correct: 0,
+        explanation: "القوانين والتشريعات العمالية والضريبية وحماية المستهلك تقع ضمن البُعد القانوني في PESTEL."
+      },
+      {
+        id: 36,
+        unit: 4,
+        q: "زيادة إقبال الشباب على التسوق عبر التطبيقات وتغير أنماط الاستهلاك يمثلان عاملاً:",
+        options: [
+          "اجتماعياً وثقافياً (Social) وتكنولوجياً (Technological)",
+          "جيولوجياً فقط",
+          "داخلياً يخص الموارد المالية للمنشأة فقط",
+          "سياسياً بحتاً"
+        ],
+        correct: 0,
+        explanation: "تغير أذواق المستهلكين وعاداتهم يندرج تحت العوامل الاجتماعية، بينما توفر التطبيقات والمنصات الرقمية يرتبط بالتكنولوجيا."
+      },
+      {
+        id: 37,
+        unit: 4,
+        q: "أي الأطراف التالية تنتمي إلى «البيئة الخارجية الخاصة (المباشرة)» للمنظمة؟",
+        options: [
+          "العملاء والموردون والمنافسون",
+          "المناخ العالمي",
+          "العلاقات الدبلوماسية الدولية",
+          "القيم الدينية للمجتمع"
+        ],
+        correct: 0,
+        explanation: "البيئة الخاصة أو التشغيلية تضم الأطراف التي تتفاعل معها المنظمة يومياً وبشكل مباشر في سوقها."
+      },
+      {
+        id: 38,
+        unit: 4,
+        q: "الاعتماد على الذكاء الاصطناعي والأتمتة في خطوط الإنتاج يوضح تأثير أي عامل من عوامل PESTEL؟",
+        options: [
+          "العامل البيئي",
+          "العامل التكنولوجي (Technological)",
+          "العامل القانوني",
+          "العامل السياسي"
+        ],
+        correct: 1,
+        explanation: "الابتكارات الرقمية والأتمتة وتطوير نظم المعلومات تمثل قوى البيئة التكنولوجية."
+      },
+      {
+        id: 39,
+        unit: 4,
+        q: "عندما ترتفع تكلفة المواد الخام لدى الموردين بسبب ندرة عالمية، كيف ينبغي للمدير التعامل مع هذا التحدي الخارجي؟",
+        options: [
+          "إغلاق الشركة فوراً دون تفكير",
+          "البحث عن موردين بديلين أو تحسين كفاءة الإنتاج لتقليل الهدر",
+          "منع الموردين بالقوة من رفع الأسعار",
+          "تجاهل التكلفة تماماً"
+        ],
+        correct: 1,
+        explanation: "المدير الناجح يراقب البيئة الخارجية ويتكيف معها داخلياً عبر تنويع الموردين ورفع الكفاءة."
+      },
+      {
+        id: 40,
+        unit: 4,
+        q: "ما الفائدة الرئيسية من إجراء تحليل البيئة الخارجية (PESTEL) بانتظام؟",
+        options: [
+          "معرفة أسرار الموظفين الشخصية",
+          "اكتشاف الفرص المتاحة وتجنب التهديدات المحتملة مبكراً",
+          "التخلص من جميع المنافسين في يوم واحد",
+          "إلغاء الحاجة للتخطيط"
+        ],
+        correct: 1,
+        explanation: "تحليل البيئة الخارجية يكشف الفرص التي يمكن استغلالها والتهديدات التي يجب الاستعداد لها."
+      },
+
+      // ==================== الوحدة الخامسة (41 - 50) ====================
+      {
+        id: 41,
+        unit: 5,
+        q: "ما الوظائف الأربع الأساسية للإدارة بالترتيب المنطقي؟",
+        options: [
+          "البيع، الشراء، التخزين، الدعاية",
+          "التخطيط، التنظيم، القيادة (التوجيه)، الرقابة",
+          "التوظيف، الفصل، المكافأة، المحاسبة",
+          "الإنتاج، التوزيع، الاستهلاك، الادخار"
+        ],
+        correct: 1,
+        explanation: "تبدأ الإدارة بالتخطيط (تحديد الأهداف)، ثم التنظيم (توزيع المهام)، ثم القيادة/التوجيه، وأخيراً الرقابة (تقييم الأداء)."
+      },
+      {
+        id: 42,
+        unit: 5,
+        q: "ما الفرق الجوهري بين «الإدارة» و«القيادة»؟",
+        options: [
+          "الإدارة تركز على التخطيط والتنظيم والرقابة لتحقيق الأهداف، بينما القيادة تركز على الإلهام والتأثير وتحفيز الأشخاص",
+          "القيادة تهتم بالأرقام فقط وتهمل البشر",
+          "الإدارة والقيادة كلمتان متطابقتان تماماً",
+          "القيادة لا تحتاج إلى أهداف"
+        ],
+        correct: 0,
+        explanation: "الإدارة تُعنى بضبط العمليات والموارد بكفاءة، أما القيادة فتهتم بتوجيه وتحفيز الأفراد وبناء الرؤية."
+      },
+      {
+        id: 43,
+        unit: 5,
+        q: "في أي أسلوب قيادي يحتفظ القائد بجميع الصلاحيات ويتخذ القرارات بمفرده دون إشراك المرؤوسين؟",
+        options: [
+          "القيادة الديمقراطية",
+          "القيادة الأوتوقراطية (التسلطية)",
+          "القيادة التفويضية",
+          "القيادة التشاورية"
+        ],
+        correct: 1,
+        explanation: "القيادة الأوتوقراطية تركز السلطة في يد القائد وحده وقد تناسب أوقات الأزمات أو المهام التي تتطلب انضباطاً صارماً."
+      },
+      {
+        id: 44,
+        unit: 5,
+        q: "أي أسلوب قيادي يشجع مشاركة العاملين في إبداء الرأي واتخاذ القرار مما يرفع روحهم المعنوية؟",
+        options: [
+          "القيادة الديمقراطية (التشاركية)",
+          "القيادة الأوتوقراطية",
+          "القيادة البيروقراطية الجامدة",
+          "القيادة الانعزالية"
+        ],
+        correct: 0,
+        explanation: "القائد الديمقراطي يستشير فريقه ويشركهم في القرارات، مما يعزز الانتماء والإبداع."
+      },
+      {
+        id: 45,
+        unit: 5,
+        q: "متى يفشل أسلوب «القيادة التفويضية» (منح حرية واسعة للموظف)؟",
+        options: [
+          "عندما يكون الموظف خبيراً ومستقلاً",
+          "عندما يكون الموظف جديداً قليل الخبرة ويحتاج إلى توجيه وتدريب دقيق",
+          "في فرق البحث والابتكار ذات الكفاءة العالية",
+          "عندما تكون الأهداف واضحة للخبراء"
+        ],
+        correct: 1,
+        explanation: "التفويض يناسب أصحاب الخبرة والالتزام، أما الموظف الجديد قليل الخبرة فيحتاج لتوجيه ومتابعة مباشرة."
+      },
+      {
+        id: 46,
+        unit: 5,
+        q: "على ماذا تقوم فكرة «القيادة الموقفية»؟",
+        options: [
+          "استخدام أسلوب قيادي واحد جامد في كل الظروف",
+          "تكييف أسلوب القيادة بحسب طبيعة الموقف ومستوى خبرة ونضج المرؤوسين",
+          "ترك العمل دون أي قائد",
+          "تغيير المدير كل أسبوع"
+        ],
+        correct: 1,
+        explanation: "القائد الموقفي يغيّر أسلوبه بين التوجيه والحزم والمشاركة والتفويض وفق متطلبات الموقف وكفاءة الفريق."
+      },
+      {
+        id: 47,
+        unit: 5,
+        q: "أي وظيفة إدارية تهتم بقياس الأداء الفعلي ومقارنته بالمعايير المخططة لتصحيح الانحرافات؟",
+        options: [
+          "التخطيط",
+          "الرقابة",
+          "التنظيم",
+          "التسويق"
+        ],
+        correct: 1,
+        explanation: "الرقابة تتحقق من أن التنفيذ يسير وفق الخطة الموضوعة وتعالج أي انحرافات في الوقت المناسب."
+      },
+      {
+        id: 48,
+        unit: 5,
+        q: "ما المقصود بـ «القرارات الروتينية (المبرمجة)» في الإدارة؟",
+        options: [
+          "قرارات متكررة لمشكلات مألوفة تحكمها قواعد وإجراءات واضحة",
+          "قرارات مصيرية تتخذ مرة واحدة في عمر الشركة",
+          "قرارات عشوائية بدون معلومات",
+          "قرارات الاندماج مع شركات دولية"
+        ],
+        correct: 0,
+        explanation: "القرارات الروتينية تعالج مواقف يومية متكررة (مثل اعتماد إجازة أو طلب مخزون اعتيادي) وفق سياسات محددة."
+      },
+      {
+        id: 49,
+        unit: 5,
+        q: "لماذا تكون «القرارات غير الروتينية» أكثر ضغطاً ومسؤولية على المدير؟",
+        options: [
+          "لأنها تتعلق بمواقف جديدة ومعقدة ذات تأثير استراتيجي ولا توجد لها قاعدة جاهزة",
+          "لأنها تتكرر كل ساعة بنفس الشكل",
+          "لأنها لا تؤثر على مستقبل المنظمة",
+          "لأنها تُحل تلقائياً دون تفكير"
+        ],
+        correct: 0,
+        explanation: "القرارات غير الروتينية (مثل دخول سوق جديد أو مواجهة أزمة كبرى) تتسم بعدم اليقين وارتفاع المخاطر."
+      },
+      {
+        id: 50,
+        unit: 5,
+        q: "أثناء حريق مفاجئ في أحد مستودعات الشركة، ما أنسب أسلوب قيادي للتعامل الفوري مع الموقف؟",
+        options: [
+          "عقد اجتماع تصويت طويل بنظام القيادة الديمقراطية",
+          "القيادة الحازمة السريعة (الأوتوقراطية الموقفية) لإصدار تعليمات إخلاء فورية",
+          "القيادة التفويضية وترك كل عامل يتصرف بمفرده دون خطة",
+          "تأجيل القرار للأسبوع القادم"
+        ],
+        correct: 1,
+        explanation: "في حالات الطوارئ والأزمات الحرجة، يتطلب الموقف قرارات سريعة وحازمة لحماية الأرواح والممتلكات."
+      }
+    ];
+
+    // حالة التطبيق
+    const state = {
+      quizMode: 'interactive', // 'interactive' | 'final'
+      selectedUnit: 0, // 0 = الكل (50 سؤال)
+      questions: [...ALL_QUESTIONS],
+      currentIndex: 0,
+      stageMode: 'question', // 'question' | 'dhikr' | 'summary'
+      wrongAttemptsOnCurrent: [],
+      needsRetryClick: false,
+      firstTryCorrectCount: 0,
+      totalRetries: 0,
+      adhkarReadCount: 0,
+      currentTasbihCount: 0,
+      solvedWithoutErrorMap: {}, // questionId -> boolean (للوضع التفاعلي)
+      questionStates: {}, // questionId -> { solved: boolean, wrongAttempts: number[] }
+      finalAnswers: {}, // questionId -> selectedOptionIndex (للوضع النهائي)
+      autoDhikrEnabled: true,
+      darkMode: false
+    };
+
+    let autoDhikrIntervalId = null;
+    let toastTimerId = null;
+    let swapTimeoutId = null;
+    let dhikrCursor = 0;
+
+    // عناصر DOM
+    const stageCard = document.getElementById('stageCard');
+    const unitFiltersEl = document.getElementById('unitFilters');
+    const statProgress = document.getElementById('statProgress');
+    const statSecondLabel = document.getElementById('statSecondLabel');
+    const statFirstTry = document.getElementById('statFirstTry');
+    const statThirdLabel = document.getElementById('statThirdLabel');
+    const statRetries = document.getElementById('statRetries');
+    const statAdhkar = document.getElementById('statAdhkar');
+    const quizProgressBar = document.getElementById('quizProgressBar');
+
+    const modeInteractiveBtn = document.getElementById('modeInteractiveBtn');
+    const modeFinalBtn = document.getElementById('modeFinalBtn');
+
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeText = document.getElementById('themeText');
+
+    const triggerDhikrNowBtn = document.getElementById('triggerDhikrNowBtn');
+    const toggleAutoDhikrBtn = document.getElementById('toggleAutoDhikrBtn');
+    const autoDhikrDot = document.getElementById('autoDhikrDot');
+    const autoDhikrLabel = document.getElementById('autoDhikrLabel');
+    const resetQuizBtn = document.getElementById('resetQuizBtn');
+
+    const dhikrToastContainer = document.getElementById('dhikrToastContainer');
+    const toastDhikrText = document.getElementById('toastDhikrText');
+    const toastDhikrSub = document.getElementById('toastDhikrSub');
+    const toastSecondsBadge = document.getElementById('toastSecondsBadge');
+    const toastProgressBar = document.getElementById('toastProgressBar');
+    const closeToastBtn = document.getElementById('closeToastBtn');
+
+    // الوضع النهاري والليلي
+    function applyTheme(isDark) {
+      state.darkMode = isDark;
+      document.documentElement.classList.toggle('dark', isDark);
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+      themeText.textContent = isDark ? 'الوضع النهاري' : 'الوضع الليلي';
+      try {
+        localStorage.setItem('bac_business_theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+
+    function initTheme() {
+      let saved = null;
+      try {
+        saved = localStorage.getItem('bac_business_theme');
+      } catch (e) {}
+      applyTheme(saved === 'dark');
+    }
+
+    // إشعار الذكر التلقائي بشريط زمني 30 ثانية ويختفي تلقائياً
+    function hideDhikrToast() {
+      if (toastTimerId) {
+        clearInterval(toastTimerId);
+        toastTimerId = null;
+      }
+      dhikrToastContainer.classList.add('hidden');
+    }
+
+    function showDhikrNotification() {
+      if (toastTimerId) {
+        clearInterval(toastTimerId);
+        toastTimerId = null;
+      }
+      const item = ADHKAR_LIST[dhikrCursor % ADHKAR_LIST.length];
+      dhikrCursor += 1;
+
+      toastDhikrText.textContent = item.text;
+      toastDhikrSub.textContent = item.sub;
+
+      const totalMs = 30000;
+      const startTime = Date.now();
+      toastProgressBar.style.width = '100%';
+      toastSecondsBadge.textContent = '30 ث';
+
+      dhikrToastContainer.classList.remove('hidden');
+
+      toastTimerId = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const remainingMs = Math.max(0, totalMs - elapsed);
+        const pct = (remainingMs / totalMs) * 100;
+        const sec = Math.ceil(remainingMs / 1000);
+
+        toastProgressBar.style.width = pct.toFixed(2) + '%';
+        toastSecondsBadge.textContent = sec + ' ث';
+
+        if (remainingMs <= 0) {
+          hideDhikrToast();
+        }
+      }, 100);
+    }
+
+    function startAutoDhikrLoop() {
+      if (autoDhikrIntervalId) {
+        clearInterval(autoDhikrIntervalId);
+        autoDhikrIntervalId = null;
+      }
+      if (!state.autoDhikrEnabled) return;
+      autoDhikrIntervalId = setInterval(() => {
+        if (state.autoDhikrEnabled) {
+          showDhikrNotification();
+        }
+      }, 45000);
+    }
+
+    function updateAutoDhikrUI() {
+      if (state.autoDhikrEnabled) {
+        autoDhikrDot.className = 'h-2 w-2 rounded-full bg-emerald-500';
+        autoDhikrLabel.textContent = 'التلقائي: مفعل';
+      } else {
+        autoDhikrDot.className = 'h-2 w-2 rounded-full bg-slate-400';
+        autoDhikrLabel.textContent = 'التلقائي: متوقف';
+      }
+    }
+
+    // تبديل نظام الاختبار (تفاعلي / نهائي)
+    function updateQuizModeButtons() {
+      const activeCls = 'rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors bg-emerald-600 text-white shadow-sm';
+      const inactiveCls = 'rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+      if (state.quizMode === 'interactive') {
+        modeInteractiveBtn.className = activeCls;
+        modeFinalBtn.className = inactiveCls;
+      } else {
+        modeInteractiveBtn.className = inactiveCls;
+        modeFinalBtn.className = activeCls;
+      }
+    }
+
+    function setQuizMode(mode) {
+      if (state.quizMode === mode) return;
+      state.quizMode = mode;
+      updateQuizModeButtons();
+      selectUnit(state.selectedUnit);
+    }
+
+    // تصفية الوحدات
+    function renderUnitFilters() {
+      const filters = [
+        { id: 0, label: 'الكل (50 سؤال)' },
+        ...UNITS_META.map(u => ({ id: u.id, label: u.title }))
+      ];
+
+      unitFiltersEl.innerHTML = filters.map(f => {
+        const active = state.selectedUnit === f.id;
+        const cls = active
+          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+          : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800';
+        return `<button type="button" data-unit="${f.id}" class="unit-filter-btn rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${cls}">${f.label}</button>`;
+      }).join('');
+
+      unitFiltersEl.querySelectorAll('.unit-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const unitId = Number(btn.getAttribute('data-unit'));
+          selectUnit(unitId);
+        });
+      });
+    }
+
+    function loadQuestionStateIntoCurrent() {
+      const qObj = state.questions[state.currentIndex];
+      if (!qObj) return;
+      const saved = state.questionStates[qObj.id];
+      state.wrongAttemptsOnCurrent = saved ? [...saved.wrongAttempts] : [];
+      state.needsRetryClick = false;
+    }
+
+    function selectUnit(unitId) {
+      if (swapTimeoutId) {
+        clearTimeout(swapTimeoutId);
+        swapTimeoutId = null;
+      }
+      state.selectedUnit = unitId;
+      state.questions = unitId === 0
+        ? [...ALL_QUESTIONS]
+        : ALL_QUESTIONS.filter(q => q.unit === unitId);
+      state.currentIndex = 0;
+      state.stageMode = 'question';
+      state.wrongAttemptsOnCurrent = [];
+      state.needsRetryClick = false;
+      state.firstTryCorrectCount = 0;
+      state.totalRetries = 0;
+      state.solvedWithoutErrorMap = {};
+      state.questionStates = {};
+      state.finalAnswers = {};
+      renderUnitFilters();
+      renderStage();
+    }
+
+    function goToPreviousQuestion() {
+      if (swapTimeoutId) {
+        clearTimeout(swapTimeoutId);
+        swapTimeoutId = null;
+      }
+      if (state.currentIndex <= 0) return;
+      state.currentIndex -= 1;
+      state.stageMode = 'question';
+      loadQuestionStateIntoCurrent();
+      renderStage();
+    }
+
+    function goToNextQuestion() {
+      if (swapTimeoutId) {
+        clearTimeout(swapTimeoutId);
+        swapTimeoutId = null;
+      }
+      const isLast = state.currentIndex >= state.questions.length - 1;
+      if (isLast) {
+        state.stageMode = 'summary';
+      } else {
+        state.currentIndex += 1;
+        state.stageMode = 'question';
+        loadQuestionStateIntoCurrent();
+      }
+      renderStage();
+    }
+
+    function updateStats() {
+      const total = state.questions.length;
+      const shownNum = Math.min(state.currentIndex + 1, total);
+      statProgress.textContent = state.stageMode === 'summary' ? `${total} / ${total}` : `${shownNum} / ${total}`;
+
+      if (state.quizMode === 'interactive') {
+        statSecondLabel.textContent = 'من أول محاولة';
+        statFirstTry.textContent = String(state.firstTryCorrectCount);
+        statThirdLabel.textContent = 'محاولات معادة';
+        statRetries.textContent = String(state.totalRetries);
+      } else {
+        const answeredCount = Object.keys(state.finalAnswers).length;
+        statSecondLabel.textContent = 'أسئلة مجابة';
+        statFirstTry.textContent = `${answeredCount} / ${total}`;
+        statThirdLabel.textContent = 'وضع الاختبار';
+        statRetries.textContent = 'نهائي';
+      }
+
+      statAdhkar.textContent = String(state.adhkarReadCount);
+
+      const completedCount = state.stageMode === 'summary'
+        ? total
+        : state.quizMode === 'final'
+          ? Object.keys(state.finalAnswers).length
+          : state.stageMode === 'dhikr'
+            ? state.currentIndex + 1
+            : state.currentIndex;
+      const pct = total > 0 ? Math.max(2, Math.round((completedCount / total) * 100)) : 0;
+      quizProgressBar.style.width = pct + '%';
+    }
+
+    function getUnitTitle(unitId) {
+      const found = UNITS_META.find(u => u.id === unitId);
+      return found ? found.title : `الوحدة ${unitId}`;
+    }
+
+    // عرض السؤال أو الذكر أو الملخص في نفس البطاقة
+    function renderStage() {
+      updateStats();
+
+      if (state.stageMode === 'summary') {
+        renderSummary();
+        return;
+      }
+
+      if (state.stageMode === 'dhikr') {
+        renderDhikrInQuestionPlace();
+        return;
+      }
+
+      const qObj = state.questions[state.currentIndex];
+      const letters = ['أ', 'ب', 'ج', 'د'];
+      const isFirst = state.currentIndex === 0;
+      const isLast = state.currentIndex >= state.questions.length - 1;
+
+      if (state.quizMode === 'final') {
+        // الوضع النهائي: لا يظهر صواب أو خطأ أثناء الحل، ويمكن التنقل بين السابق والتالي بحرية
+        const selectedFinal = state.finalAnswers[qObj.id];
+        const hasAnsweredThis = selectedFinal !== undefined;
+
+        const optionsHtml = qObj.options.map((opt, idx) => {
+          const isSelected = selectedFinal === idx;
+          const btnStyle = isSelected
+            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-100 shadow-sm'
+            : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-emerald-400 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/40 text-slate-800 dark:text-slate-100';
+          const badgeStyle = isSelected
+            ? 'bg-emerald-600 text-white border-emerald-600'
+            : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600';
+
+          return `
+            <button
+              type="button"
+              data-option-idx="${idx}"
+              class="option-btn w-full text-right rounded-2xl border p-4 flex items-center gap-3.5 transition-all duration-200 ${btnStyle}">
+              <span class="shrink-0 h-8 w-8 rounded-xl flex items-center justify-center text-sm font-extrabold ${badgeStyle}">
+                ${letters[idx]}
+              </span>
+              <span class="text-sm sm:text-base font-semibold leading-relaxed">${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        stageCard.innerHTML = `
+          <div class="animate-card">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <span class="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-3 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+                ${getUnitTitle(qObj.unit)}
+              </span>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center rounded-full bg-sky-100 dark:bg-sky-900/40 px-2.5 py-0.5 text-xs font-bold text-sky-800 dark:text-sky-300">
+                  اختبار نهائي
+                </span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  سؤال رقم ${qObj.id}
+                </span>
+              </div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-extrabold leading-relaxed text-slate-900 dark:text-white mb-6">
+              ${qObj.q}
+            </h2>
+
+            <div class="space-y-3">
+              ${optionsHtml}
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <button id="prevQuestionBtn" type="button" ${isFirst ? 'disabled' : ''} class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                → السؤال السابق
+              </button>
+
+              <div class="flex items-center gap-2">
+                ${!isLast ? `
+                  <button id="skipNextBtn" type="button" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    ${hasAnsweredThis ? 'السؤال التالي ←' : 'تخطي مؤقتاً ←'}
+                  </button>
+                ` : ''}
+                <button id="finishFinalExamBtn" type="button" class="rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition-colors">
+                  إنهاء وعرض النتيجة 🏆
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        stageCard.querySelectorAll('.option-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-option-idx'));
+            handleOptionSelect(idx, btn);
+          });
+        });
+
+        document.getElementById('prevQuestionBtn').addEventListener('click', goToPreviousQuestion);
+        const skipNextBtn = document.getElementById('skipNextBtn');
+        if (skipNextBtn) {
+          skipNextBtn.addEventListener('click', goToNextQuestion);
+        }
+        document.getElementById('finishFinalExamBtn').addEventListener('click', () => {
+          state.stageMode = 'summary';
+          renderStage();
+        });
+        return;
+      }
+
+      // الوضع التفاعلي: تقييم فوري + إعادة الإجابة + حالة السؤال المحلول مسبقاً عند الرجوع
+      const savedQ = state.questionStates[qObj.id];
+      const alreadySolved = savedQ && savedQ.solved;
+      const hasWrong = state.wrongAttemptsOnCurrent.length > 0;
+
+      const optionsHtml = qObj.options.map((opt, idx) => {
+        const isTriedWrong = state.wrongAttemptsOnCurrent.includes(idx);
+        const isCorrectSolved = alreadySolved && idx === qObj.correct;
+        const disabled = alreadySolved || state.needsRetryClick || isTriedWrong;
+
+        let btnStyle = 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-emerald-400 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/40 text-slate-800 dark:text-slate-100';
+        let badgeStyle = 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600';
+        let symbol = letters[idx];
+
+        if (isCorrectSolved) {
+          btnStyle = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-100 shadow-sm cursor-default';
+          badgeStyle = 'bg-emerald-600 text-white border-emerald-600';
+          symbol = '✓';
+        } else if (isTriedWrong) {
+          btnStyle = 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 opacity-80 cursor-not-allowed';
+          badgeStyle = 'bg-rose-600 text-white border-rose-600';
+          symbol = '✕';
+        } else if (alreadySolved || state.needsRetryClick) {
+          btnStyle += ' opacity-60 cursor-not-allowed';
+        }
+
+        return `
+          <button
+            type="button"
+            data-option-idx="${idx}"
+            ${disabled ? 'disabled' : ''}
+            class="option-btn w-full text-right rounded-2xl border p-4 flex items-center gap-3.5 transition-all duration-200 ${btnStyle}">
+            <span class="shrink-0 h-8 w-8 rounded-xl flex items-center justify-center text-sm font-extrabold ${badgeStyle}">
+              ${symbol}
+            </span>
+            <span class="text-sm sm:text-base font-semibold leading-relaxed">${opt}</span>
+          </button>
+        `;
+      }).join('');
+
+      const retryBannerHtml = alreadySolved ? `
+        <div class="mt-5 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-4 animate-card">
+          <p class="text-sm font-extrabold text-emerald-800 dark:text-emerald-200">✓ تم حل هذا السؤال مسبقاً</p>
+          <p class="text-xs text-emerald-700 dark:text-emerald-300 mt-1">${qObj.explanation}</p>
+        </div>
+      ` : state.needsRetryClick ? `
+        <div class="mt-5 rounded-2xl border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-card">
+          <div class="flex items-start gap-2.5">
+            <span class="text-lg">⚠️</span>
+            <div>
+              <p class="text-sm font-extrabold text-rose-800 dark:text-rose-200">إجابة غير صحيحة!</p>
+              <p class="text-xs text-rose-700 dark:text-rose-300 mt-0.5">اضغط على «إعادة الإجابة» لتجربة اختيار آخر والوصول للإجابة الصحيحة.</p>
+            </div>
+          </div>
+          <button id="retryQuestionBtn" type="button" class="shrink-0 rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition-colors">
+            🔄 إعادة الإجابة
+          </button>
+        </div>
+      ` : hasWrong ? `
+        <p class="mt-4 text-xs font-bold text-amber-600 dark:text-amber-400">
+          اختر إجابة أخرى من الخيارات المتاحة للمتابعة.
+        </p>
+      ` : '';
+
+      stageCard.innerHTML = `
+        <div class="animate-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <span class="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-3 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+              ${getUnitTitle(qObj.unit)}
+            </span>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                تفاعلي
+              </span>
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400">
+                سؤال رقم ${qObj.id}
+              </span>
+            </div>
+          </div>
+
+          <h2 class="text-lg sm:text-xl font-extrabold leading-relaxed text-slate-900 dark:text-white mb-6">
+            ${qObj.q}
+          </h2>
+
+          <div class="space-y-3">
+            ${optionsHtml}
+          </div>
+
+          ${retryBannerHtml}
+
+          <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <button id="prevQuestionBtn" type="button" ${isFirst ? 'disabled' : ''} class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              → السؤال السابق
+            </button>
+            ${alreadySolved ? `
+              <button id="forwardSolvedBtn" type="button" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition-colors">
+                ${isLast ? 'عرض النتيجة النهائية 🏆' : 'السؤال التالي ←'}
+              </button>
+            ` : '<span></span>'}
+          </div>
+        </div>
+      `;
+
+      stageCard.querySelectorAll('.option-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-option-idx'));
+          handleOptionSelect(idx, btn);
+        });
+      });
+
+      const retryBtn = document.getElementById('retryQuestionBtn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', () => {
+          state.needsRetryClick = false;
+          renderStage();
+        });
+      }
+
+      document.getElementById('prevQuestionBtn').addEventListener('click', goToPreviousQuestion);
+      const forwardSolvedBtn = document.getElementById('forwardSolvedBtn');
+      if (forwardSolvedBtn) {
+        forwardSolvedBtn.addEventListener('click', goToNextQuestion);
+      }
+    }
+
+    function handleOptionSelect(selectedIdx, btnEl) {
+      if (state.stageMode !== 'question') return;
+      const qObj = state.questions[state.currentIndex];
+
+      // في الوضع النهائي: نحفظ الإجابة دون كشف الصواب/الخطأ وننتقل لبطاقة الذكر مكان السؤال
+      if (state.quizMode === 'final') {
+        state.finalAnswers[qObj.id] = selectedIdx;
+        stageCard.querySelectorAll('.option-btn').forEach(b => { b.disabled = true; });
+        btnEl.className = 'option-btn w-full text-right rounded-2xl border p-4 flex items-center gap-3.5 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-100 shadow-sm';
+
+        swapTimeoutId = setTimeout(() => {
+          state.stageMode = 'dhikr';
+          state.adhkarReadCount += 1;
+          state.currentTasbihCount = 1;
+          renderStage();
+        }, 350);
+        return;
+      }
+
+      // في الوضع التفاعلي
+      if (state.needsRetryClick) return;
+      if (state.questionStates[qObj.id] && state.questionStates[qObj.id].solved) return;
+
+      if (selectedIdx === qObj.correct) {
+        if (state.wrongAttemptsOnCurrent.length === 0) {
+          state.firstTryCorrectCount += 1;
+          state.solvedWithoutErrorMap[qObj.id] = true;
+        } else {
+          state.solvedWithoutErrorMap[qObj.id] = false;
+        }
+
+        state.questionStates[qObj.id] = {
+          solved: true,
+          wrongAttempts: [...state.wrongAttemptsOnCurrent]
+        };
+
+        stageCard.querySelectorAll('.option-btn').forEach(b => { b.disabled = true; });
+        btnEl.className = 'option-btn w-full text-right rounded-2xl border p-4 flex items-center gap-3.5 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-100 shadow-sm';
+        const badge = btnEl.querySelector('span');
+        if (badge) {
+          badge.className = 'shrink-0 h-8 w-8 rounded-xl flex items-center justify-center text-sm font-extrabold bg-emerald-600 text-white';
+          badge.textContent = '✓';
+        }
+
+        swapTimeoutId = setTimeout(() => {
+          state.stageMode = 'dhikr';
+          state.adhkarReadCount += 1;
+          state.currentTasbihCount = 1;
+          renderStage();
+        }, 550);
+      } else {
+        if (!state.wrongAttemptsOnCurrent.includes(selectedIdx)) {
+          state.wrongAttemptsOnCurrent.push(selectedIdx);
+        }
+        state.questionStates[qObj.id] = {
+          solved: false,
+          wrongAttempts: [...state.wrongAttemptsOnCurrent]
+        };
+        state.totalRetries += 1;
+        state.needsRetryClick = true;
+        renderStage();
+      }
+    }
+
+    // إظهار الذكر في نفس مكان السؤال بعد الإجابة
+    function renderDhikrInQuestionPlace() {
+      const qObj = state.questions[state.currentIndex];
+      const dhikr = ADHKAR_LIST[state.currentIndex % ADHKAR_LIST.length];
+      const isLast = state.currentIndex >= state.questions.length - 1;
+      const isFinalMode = state.quizMode === 'final';
+
+      const statusBadgeText = isFinalMode
+        ? `تم تسجيل إجابة سؤال ${qObj.id}`
+        : `أحسنت! تم حل سؤال ${qObj.id}`;
+
+      const explanationBoxHtml = isFinalMode ? `
+        <div class="rounded-2xl border border-sky-200 dark:border-sky-800/60 bg-sky-50 dark:bg-sky-950/30 p-3.5 text-xs text-sky-800 dark:text-sky-200 font-semibold text-center">
+          أنت في وضع الاختبار النهائي — ستظهر جميع النتائج والتصحيح التفصيلي عند إنهاء الاختبار.
+        </div>
+      ` : `
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3.5">
+          <button id="toggleExpBtn" type="button" class="w-full flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
+            <span>💡 عرض التوضيح العلمي للسؤال السابق</span>
+            <span id="expArrow">▼</span>
+          </button>
+          <p id="expBody" class="hidden mt-2 text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300 border-t border-slate-200 dark:border-slate-700 pt-2">
+            ${qObj.explanation}
+          </p>
+        </div>
+      `;
+
+      stageCard.innerHTML = `
+        <div class="animate-card flex flex-col justify-between h-full space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-3 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+              <span>✓</span>
+              <span>${statusBadgeText}</span>
+            </span>
+            <span class="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-900/40 px-3 py-1 text-xs font-extrabold text-amber-800 dark:text-amber-300">
+              ذكر مكان السؤال
+            </span>
+          </div>
+
+          <div class="rounded-3xl border border-emerald-200 dark:border-emerald-800/70 bg-gradient-to-br from-emerald-50 via-white to-amber-50/60 dark:from-emerald-950/40 dark:via-slate-900 dark:to-amber-950/20 p-6 sm:p-8 text-center shadow-inner">
+            <div class="text-3xl mb-3">🌿</div>
+            <p class="text-xl sm:text-2xl font-extrabold leading-loose text-slate-900 dark:text-white">
+              ${dhikr.text}
+            </p>
+            <p class="mt-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              ${dhikr.sub}
+            </p>
+
+            <div class="mt-6 flex justify-center">
+              <button id="tasbihBtn" type="button" class="inline-flex items-center gap-2 rounded-2xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-800 px-5 py-2.5 text-sm font-extrabold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-slate-700 active:scale-95 transition-all shadow-sm">
+                <span>📿 سبّح</span>
+                <span id="tasbihCountBadge" class="rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-xs tabular-nums">${state.currentTasbihCount}</span>
+              </button>
+            </div>
+          </div>
+
+          ${explanationBoxHtml}
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button id="dhikrBackToQuestionBtn" type="button" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-5 py-3 text-xs sm:text-sm font-extrabold transition-colors">
+              → الرجوع للسؤال
+            </button>
+            <button id="nextQuestionBtn" type="button" class="flex-1 sm:flex-none rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-7 py-3.5 text-sm sm:text-base font-extrabold shadow-md transition-colors">
+              ${isLast ? 'عرض النتيجة النهائية 🏆' : 'الانتقال للسؤال التالي ←'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('tasbihBtn').addEventListener('click', () => {
+        state.currentTasbihCount += 1;
+        document.getElementById('tasbihCountBadge').textContent = String(state.currentTasbihCount);
+      });
+
+      const toggleExpBtn = document.getElementById('toggleExpBtn');
+      if (toggleExpBtn) {
+        toggleExpBtn.addEventListener('click', () => {
+          const body = document.getElementById('expBody');
+          const arrow = document.getElementById('expArrow');
+          const isHidden = body.classList.contains('hidden');
+          body.classList.toggle('hidden', !isHidden);
+          arrow.textContent = isHidden ? '▲' : '▼';
+        });
+      }
+
+      document.getElementById('dhikrBackToQuestionBtn').addEventListener('click', () => {
+        state.stageMode = 'question';
+        loadQuestionStateIntoCurrent();
+        renderStage();
+      });
+
+      document.getElementById('nextQuestionBtn').addEventListener('click', goToNextQuestion);
+    }
+
+    function renderSummary() {
+      const total = state.questions.length;
+
+      if (state.quizMode === 'final') {
+        let correctCount = 0;
+        let wrongCount = 0;
+        let unansweredCount = 0;
+
+        state.questions.forEach(q => {
+          const ans = state.finalAnswers[q.id];
+          if (ans === undefined) {
+            unansweredCount += 1;
+          } else if (ans === q.correct) {
+            correctCount += 1;
+          } else {
+            wrongCount += 1;
+          }
+        });
+
+        const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+        const unitBreakdownHtml = UNITS_META
+          .filter(u => state.selectedUnit === 0 || state.selectedUnit === u.id)
+          .map(u => {
+            const unitQs = state.questions.filter(q => q.unit === u.id);
+            const unitCorrect = unitQs.filter(q => state.finalAnswers[q.id] === q.correct).length;
+            return `
+              <div class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-4 py-2.5 text-xs sm:text-sm">
+                <span class="font-bold text-slate-700 dark:text-slate-200">${u.title}</span>
+                <span class="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${unitCorrect} / ${unitQs.length}</span>
+              </div>
+            `;
+          }).join('');
+
+        const reviewHtml = state.questions.map(q => {
+          const ans = state.finalAnswers[q.id];
+          const isCorrect = ans === q.correct;
+          const isUnanswered = ans === undefined;
+          const borderCls = isCorrect
+            ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20'
+            : 'border-rose-200 dark:border-rose-800/60 bg-rose-50/50 dark:bg-rose-950/20';
+          const statusLabel = isCorrect
+            ? '<span class="text-emerald-700 dark:text-emerald-400 font-extrabold">✓ إجابة صحيحة</span>'
+            : isUnanswered
+              ? '<span class="text-amber-700 dark:text-amber-400 font-extrabold">○ لم تتم الإجابة</span>'
+              : '<span class="text-rose-700 dark:text-rose-400 font-extrabold">✕ إجابة خاطئة</span>';
+
+          return `
+            <div class="rounded-2xl border p-4 text-right space-y-1.5 ${borderCls}">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-slate-500 dark:text-slate-400">سؤال ${q.id}</span>
+                ${statusLabel}
+              </div>
+              <p class="text-sm font-bold text-slate-900 dark:text-white">${q.q}</p>
+              ${!isUnanswered && !isCorrect ? `<p class="text-xs text-rose-700 dark:text-rose-300">إجابتك: ${q.options[ans]}</p>` : ''}
+              <p class="text-xs font-bold text-emerald-700 dark:text-emerald-300">الإجابة الصحيحة: ${q.options[q.correct]}</p>
+              <p class="text-xs text-slate-600 dark:text-slate-400">${q.explanation}</p>
+            </div>
+          `;
+        }).join('');
+
+        stageCard.innerHTML = `
+          <div class="animate-card text-center space-y-6">
+            <div class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-3xl">
+              🏆
+            </div>
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">نتيجة الاختبار النهائي</h2>
+              <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                الدرجة النهائية: <strong class="text-emerald-600 dark:text-emerald-400">${correctCount} من ${total} (${accuracy}%)</strong>
+              </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+              <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 p-3 border border-emerald-200 dark:border-emerald-800">
+                <div class="text-xs text-emerald-700 dark:text-emerald-300">إجابات صحيحة</div>
+                <div class="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">${correctCount}</div>
+              </div>
+              <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 p-3 border border-rose-200 dark:border-rose-800">
+                <div class="text-xs text-rose-700 dark:text-rose-300">أخطاء</div>
+                <div class="text-xl font-extrabold text-rose-700 dark:text-rose-400 tabular-nums">${wrongCount}</div>
+              </div>
+              <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 p-3 border border-amber-200 dark:border-amber-800">
+                <div class="text-xs text-amber-700 dark:text-amber-300">بدون إجابة</div>
+                <div class="text-xl font-extrabold text-amber-700 dark:text-amber-400 tabular-nums">${unansweredCount}</div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-right max-w-xl mx-auto">
+              ${unitBreakdownHtml}
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button id="restartSameUnitBtn" type="button" class="rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 text-sm font-extrabold shadow-md transition-colors">
+                إعادة الاختبار مرة أخرى
+              </button>
+              ${state.selectedUnit !== 0 ? `
+                <button id="switchToAllBtn" type="button" class="rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-6 py-3 text-sm font-extrabold transition-colors">
+                  اختبار الـ 50 سؤالاً كاملة
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 text-right">
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">📋 مراجعة الإجابات التفصيلية</h3>
+              <div class="space-y-3 max-h-[420px] overflow-y-auto pl-1">
+                ${reviewHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const accuracy = total > 0 ? Math.round((state.firstTryCorrectCount / total) * 100) : 0;
+
+        const unitBreakdownHtml = UNITS_META
+          .filter(u => state.selectedUnit === 0 || state.selectedUnit === u.id)
+          .map(u => {
+            const unitQs = state.questions.filter(q => q.unit === u.id);
+            const unitFirstTry = unitQs.filter(q => state.solvedWithoutErrorMap[q.id]).length;
+            return `
+              <div class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-4 py-2.5 text-xs sm:text-sm">
+                <span class="font-bold text-slate-700 dark:text-slate-200">${u.title}</span>
+                <span class="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${unitFirstTry} / ${unitQs.length}</span>
+              </div>
+            `;
+          }).join('');
+
+        stageCard.innerHTML = `
+          <div class="animate-card text-center space-y-6">
+            <div class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-3xl">
+              🏆
+            </div>
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">أتممت الاختبار التفاعلي بنجاح!</h2>
+              <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                نسبة الإجابات الصحيحة من أول محاولة: <strong class="text-emerald-600 dark:text-emerald-400">${accuracy}%</strong>
+              </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+              <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 p-3 border border-emerald-200 dark:border-emerald-800">
+                <div class="text-xs text-emerald-700 dark:text-emerald-300">من أول مرة</div>
+                <div class="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">${state.firstTryCorrectCount}</div>
+              </div>
+              <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 p-3 border border-amber-200 dark:border-amber-800">
+                <div class="text-xs text-amber-700 dark:text-amber-300">إعادات</div>
+                <div class="text-xl font-extrabold text-amber-700 dark:text-amber-400 tabular-nums">${state.totalRetries}</div>
+              </div>
+              <div class="rounded-2xl bg-teal-50 dark:bg-teal-950/40 p-3 border border-teal-200 dark:border-teal-800">
+                <div class="text-xs text-teal-700 dark:text-teal-300">الأذكار</div>
+                <div class="text-xl font-extrabold text-teal-700 dark:text-teal-400 tabular-nums">${state.adhkarReadCount}</div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-right max-w-xl mx-auto">
+              ${unitBreakdownHtml}
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button id="restartSameUnitBtn" type="button" class="rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 text-sm font-extrabold shadow-md transition-colors">
+                إعادة الاختبار مرة أخرى
+              </button>
+              ${state.selectedUnit !== 0 ? `
+                <button id="switchToAllBtn" type="button" class="rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-6 py-3 text-sm font-extrabold transition-colors">
+                  اختبار الـ 50 سؤالاً كاملة
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('restartSameUnitBtn').addEventListener('click', () => {
+        selectUnit(state.selectedUnit);
+      });
+
+      const switchAllBtn = document.getElementById('switchToAllBtn');
+      if (switchAllBtn) {
+        switchAllBtn.addEventListener('click', () => {
+          selectUnit(0);
+        });
+      }
+    }
+
+    // مستمعي الأحداث العامين
+    modeInteractiveBtn.addEventListener('click', () => setQuizMode('interactive'));
+    modeFinalBtn.addEventListener('click', () => setQuizMode('final'));
+
+    themeToggleBtn.addEventListener('click', () => {
+      applyTheme(!state.darkMode);
+    });
+
+    triggerDhikrNowBtn.addEventListener('click', () => {
+      showDhikrNotification();
+    });
+
+    closeToastBtn.addEventListener('click', () => {
+      hideDhikrToast();
+    });
+
+    toggleAutoDhikrBtn.addEventListener('click', () => {
+      state.autoDhikrEnabled = !state.autoDhikrEnabled;
+      updateAutoDhikrUI();
+      if (state.autoDhikrEnabled) {
+        startAutoDhikrLoop();
+      } else if (autoDhikrIntervalId) {
+        clearInterval(autoDhikrIntervalId);
+        autoDhikrIntervalId = null;
+      }
+    });
+
+    resetQuizBtn.addEventListener('click', () => {
+      selectUnit(state.selectedUnit);
+    });
+
+    // التهيئة عند التحميل
+    initTheme();
+    updateAutoDhikrUI();
+    updateQuizModeButtons();
+    renderUnitFilters();
+    renderStage();
+    startAutoDhikrLoop();
+
+    // إظهار أول إشعار ذكر تلقائي بعد 4 ثوانٍ لتجربة الشريط الزمني (30 ثانية)
+    setTimeout(() => {
+      if (state.autoDhikrEnabled) {
+        showDhikrNotification();
+      }
+    }, 4000);
+  </script>
+</body>
+</html>
